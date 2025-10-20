@@ -1,6 +1,6 @@
-// SIN "package servicios;"
+package servicios; 
 
-// Imports de Java
+// Imports
 import java.awt.Component;
 import java.awt.Image;
 import java.io.File;
@@ -9,20 +9,22 @@ import javax.swing.ImageIcon;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.tree.DefaultMutableTreeNode;
-
-// Import de Jackson (la librería JSON)
 import com.fasterxml.jackson.databind.ObjectMapper;
-
-// NO HAY "import entidades.*" porque están en la misma carpeta
+import com.fasterxml.jackson.databind.MapperFeature; 
+import entidades.Artistas; 
+import entidades.Artista;  
+import entidades.Cancion;  
 
 public class MusicaServicio {
     
     private static Artistas miMusiteca;
 
     public static void cargarDatos() {
-        // Esta ruta debe ser la misma que usa tu PaisServicio
         String nombreArchivo = System.getProperty("user.dir") + "/src/datos/Musiteca.json";
         ObjectMapper mapeador = new ObjectMapper();
+        
+        // Configura Jackson para ignorar may/min (para "Nombre" y "nombre")
+        mapeador.configure(MapperFeature.ACCEPT_CASE_INSENSITIVE_PROPERTIES, true);
 
         try {
             miMusiteca = mapeador.readValue(new File(nombreArchivo), Artistas.class);
@@ -33,16 +35,14 @@ public class MusicaServicio {
     }
 
     public static void mostrar(DefaultMutableTreeNode nodoRaiz) {
-        if (miMusiteca == null) {
-            cargarDatos();
-        }
+        if (miMusiteca == null) cargarDatos();
         
         if (miMusiteca != null && miMusiteca.getArtistas() != null) {
-            for (Artista artista : miMusiteca.getArtistas()) {
+            for (Artista artista : miMusiteca.getArtistas()) { 
                 DefaultMutableTreeNode nodoArtista = new DefaultMutableTreeNode(artista);
                 nodoRaiz.add(nodoArtista);
                 if (artista.getCanciones() != null) {
-                    for (Cancion cancion : artista.getCanciones()) {
+                    for (Cancion cancion : artista.getCanciones()) { 
                         DefaultMutableTreeNode nodoCancion = new DefaultMutableTreeNode(cancion);
                         nodoArtista.add(nodoCancion);
                     }
@@ -51,6 +51,8 @@ public class MusicaServicio {
         }
     }
 
+   
+    
     public static void mostrarImagen(JLabel lblImagen, String nombreArtista, double escala) {
         String rutaImagen = "src/imagenes/" + nombreArtista + ".jpg";
         File archivoImagen = new File(rutaImagen);
@@ -75,8 +77,7 @@ public class MusicaServicio {
         
         if (archivoMusica.exists()) {
             System.out.println("Reproduciendo: " + rutaMusica);
-            // Si copiaste tu archivo ReproductorAudio.java a src/, descomenta la línea de abajo
-            // ReproductorAudio.reproducir(rutaMusica);
+            ReproductorAudio.reproducir(rutaMusica);
         } else {
              JOptionPane.showMessageDialog(null, "Archivo de canción no encontrado: " + rutaMusica);
         }

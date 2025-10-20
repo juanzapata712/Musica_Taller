@@ -1,7 +1,8 @@
-// SIN "package presentacion;"
+package app; 
 
-// Imports de Java AWT y Swing
+// Imports
 import java.awt.BorderLayout;
+import java.awt.Component; 
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.awt.event.MouseWheelEvent;
@@ -18,10 +19,16 @@ import javax.swing.JTree;
 import javax.swing.WindowConstants;
 import javax.swing.event.TreeSelectionEvent;
 import javax.swing.event.TreeSelectionListener;
+import javax.swing.plaf.multi.MultiScrollBarUI;
 import javax.swing.tree.DefaultMutableTreeNode;
 import javax.swing.tree.DefaultTreeModel;
+import javax.swing.tree.DefaultTreeCellRenderer;
 
-// NO HAY "import entidades.*" NI "import servicios.*"
+
+import entidades.Artista; 
+import entidades.Cancion;  
+import servicios.ArtistaServicio;
+import servicios.MusicaServicio; 
 
 public class FrmMusica extends JFrame {
 
@@ -38,12 +45,10 @@ public class FrmMusica extends JFrame {
         JToolBar tbMusica = new JToolBar();
         JButton btnReproducir = new JButton();
         
-        // Carga el icono (asumiendo que tienes esa carpeta de iconos)
         try {
             btnReproducir.setIcon(new ImageIcon(getClass().getResource("/iconos/Himno.png")));
         } catch (Exception e) {
             btnReproducir.setText("Reproducir");
-            System.err.println("No se encontró el icono /iconos/Himno.png");
         }
         
         btnReproducir.setToolTipText("Reproducir Canción Seleccionada");
@@ -56,6 +61,10 @@ public class FrmMusica extends JFrame {
 
         nodoRaiz = new DefaultMutableTreeNode("Mi Musiteca");
         arbol = new JTree(new DefaultTreeModel(nodoRaiz));
+        
+        // Le dice al árbol que use nuestra clase  para dibujarse
+        arbol.setCellRenderer(new MiRenderizadorArbol());
+        
         JScrollPane spArbol = new JScrollPane(arbol);
 
         arbol.addTreeSelectionListener(new TreeSelectionListener() {
@@ -86,15 +95,14 @@ public class FrmMusica extends JFrame {
         getContentPane().add(tbMusica, BorderLayout.NORTH);
         getContentPane().add(splitPane, BorderLayout.CENTER);
 
-        // Centrar la ventana
         setLocationRelativeTo(null);
         
         cargarDatosMusica();
     }
-
+    
     private void cargarDatosMusica() {
         nodoRaiz.removeAllChildren();
-        MusicaServicio.cargarDatos(); // Llama a la clase directamente
+        MusicaServicio.cargarDatos(); // Llama al servicio
         MusicaServicio.mostrar(nodoRaiz);
         ((DefaultTreeModel) arbol.getModel()).reload();
     }
@@ -108,27 +116,66 @@ public class FrmMusica extends JFrame {
     }
 
     private void actualizarPanelDerecho() {
-        Object seleccion = getObjetoSeleccionado();
+        DefaultMutableTreeNode nodoSeleccionado = (DefaultMutableTreeNode) arbol.getLastSelectedPathComponent();
 
-        // Usa "instanceof" para saber si el objeto es un Artista
+        if (nodoSeleccionado == null) {
+
+            lblImagenArtista.setIcon(null);
+            lblImagenArtista.setText("");
+            return;
+        }
+
+        Object seleccion = nodoSeleccionado.getUserObject();
+
         if (seleccion instanceof Artista) {
             Artista artista = (Artista) seleccion;
             MusicaServicio.mostrarImagen(lblImagenArtista, artista.getNombre(), escala);
+            
+        } else if (seleccion instanceof Cancion) {
+            DefaultMutableTreeNode nodoPadre = (DefaultMutableTreeNode) nodoSeleccionado.getParent();
+            
+            Artista artista = (Artista) nodoPadre.getUserObject();
+            MusicaServicio.mostrarImagen(lblImagenArtista, artista.getNombre(), escala);
+            
         } else {
             lblImagenArtista.setIcon(null);
             lblImagenArtista.setText("");
         }
     }
-
     private void reproducirCancion() {
         Object seleccion = getObjetoSeleccionado();
 
-        // Usa "instanceof" para saber si el objeto es una Cancion
-        if (seleccion instanceof Cancion) {
+        if (seleccion instanceof Cancion) { 
             Cancion cancion = (Cancion) seleccion;
             MusicaServicio.reproducir(cancion.getTitulo());
         } else {
              JOptionPane.showMessageDialog(this, "Por favor, selecciona una CANCIÓN para reproducir.");
+        }
+    }
+
+
+    
+    class MiRenderizadorArbol extends DefaultTreeCellRenderer {
+        
+        @Override
+        public Component getTreeCellRendererComponent(JTree tree, Object value,
+                                                      boolean sel, boolean expanded,
+                                                      boolean leaf, int row, boolean hasFocus) {
+            
+            super.getTreeCellRendererComponent(tree, value, sel, expanded, leaf, row, hasFocus);
+
+            if (value instanceof DefaultMutableTreeNode) {
+                Object obj = ((DefaultMutableTreeNode) value).getUserObject();
+
+                if (obj instanceof Artista) {
+                    setText(((Artista) obj).getNombre());
+                } 
+                else if (obj instanceof Cancion) {
+                    setText(((Cancion) obj).getTitulo()); 
+                }
+            }
+            
+            return this;
         }
     }
 }
